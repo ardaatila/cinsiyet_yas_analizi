@@ -1,339 +1,350 @@
-```markdown
-# UTKFace Yüz Analizi — Veri Hazırlama Hattı, Klasik Deneyler ve Benchmark
+# UTKFace Yüz Analizi
 
-Bu depo (`ostimproje`), **UTKFace (In-the-Wild)** veri kümesi için yeniden üretilebilir ön işleme hattını, tabakalı veri ayrımını (`train/val/test`), ortak veri yükleyiciyi, şablon/maske varlıklarını, klasik görüntü işleme ablasyon deneylerini (`6a`, `6b`, `Protokol B`), doğal ışık katmanlarını ve çoklu işlem ölçekleme ölçümlerini içerir.
+UTKFace veri kümesi üzerinde yüz görüntülerinin ön işlenmesi, yüz hizalama, klasik makine öğrenmesi ile yaş tahmini ve cinsiyet sınıflandırması, görüntü koşullarına dayanıklılık deneyleri ve Streamlit tabanlı demo uygulamasını bir araya getiren akademik proje.
 
-- **Sürüm / Etiketler:** `v1.0-data` (hat, ayrım, loader, önbellek, `test_robust`) · `v1.1-data` (şablonlar ve dondurulmuş hat)
-- **Hazırlayan:** Arda Atila
+> **Proje notu:** Bu çalışma eğitim ve araştırma amaçlıdır. Model çıktıları kimlik tespiti, işe alım, sağlık, güvenlik veya başka gerçek hayat kararlarında kullanılmamalıdır. Yüz görüntüleri kişisel veri niteliği taşıyabilir; yalnızca işleme izni bulunan görseller kullanılmalıdır.
 
----
+## İçindekiler
 
-## 1. Hızlı Kurulum ve Veri Paketi
+- [Projenin amacı](#projenin-amacı)
+- [Özellikler](#özellikler)
+- [Kullanılan yöntemler](#kullanılan-yöntemler)
+- [Depo yapısı](#depo-yapısı)
+- [Gereksinimler](#gereksinimler)
+- [Kurulum](#kurulum)
+- [Veri kümesinin hazırlanması](#veri-kümesinin-hazırlanması)
+- [Uygulamayı çalıştırma](#uygulamayı-çalıştırma)
+- [Eğitim ve değerlendirme](#eğitim-ve-değerlendirme)
+- [Deney sonuçları](#deney-sonuçları)
+- [Sınırlamalar](#sınırlamalar)
+- [Tekrarlanabilirlik ve raporlama](#tekrarlanabilirlik-ve-raporlama)
+- [Katkı ve kaynaklar](#katkı-ve-kaynaklar)
 
-Büyük veri dosyaları (`.zip`, `data/processed/`, `data/cache/`) `.gitignore` kapsamında olduğu için GitHub'da yer almaz. Tüm paketleri Google Drive üzerinden indirebilirsin:
+## Projenin amacı
 
-- **Google Drive Veri Paketi:** https://drive.google.com/drive/folders/1Fdiw1KgCYF7m_DgOmrMSoK4FyZ7bmG9P?usp=sharing
+Projenin amacı, yüz görüntülerinden yaş tahmini ve cinsiyet sınıflandırması için klasik görüntü işleme ve makine öğrenmesi yöntemlerini incelemek; ön işleme ve hizalama adımlarının etkisini değerlendirmek; farklı görüntü koşullarında sistem davranışını gözlemlemek ve bu işlevleri bir arayüz üzerinden sunmaktır.
 
-İndirdiğin arşivleri proje kök dizininde ilgili klasörlere çıkar:
+Çalışma iki ana bölümden oluşur:
 
-| Arşiv | Hedef Klasör | Açıklama |
-| :--- | :--- | :--- |
-| `master192.zip` | `data/processed/master192/` | 192×192 kayıpsız PNG ana görüntüler |
-| `cache.zip` | `data/cache/` | 6 adet `.npy` önbellek dosyası (`1,32 GB`) |
-| `test_robust.zip` | `data/processed/test_robust/` | 500 görüntülük 8 bozulma koşullu sağlamlık testi |
+1. **Veri hazırlama ve deney hattı:** UTKFace görüntülerinin denetlenmesi, yüz tespiti ve hizalanması, veri kümelerine ayrılması, özellik/şablon üretimi ve görüntü işleme deneyleri.
+2. **Yaş-cinsiyet analizi ve demo:** HOG/LBP özellikleriyle eğitilen klasik modeller, isteğe bağlı DeepFace ve MediaPipe bileşenleri ve Streamlit arayüzü.
 
----
+## Özellikler
 
-## 2. Klasör Yapısı
+- UTKFace verisi için görüntü denetimi ve ön işleme hattı.
+- Haar Cascade tabanlı yüz tespiti ve göz konumlarına göre hizalama.
+- Verinin eğitim, doğrulama ve test kümelerine ayrılması.
+- HOG, LBP ve HOG+LBP özellik çıkarımı.
+- SVM ve Random Forest tabanlı sınıflandırma/regresyon deneyleri.
+- Yaş tahmini ve cinsiyet sınıflandırması.
+- Parlaklık, kontrast, bulanıklık, gürültü ve JPEG sıkıştırması gibi görüntü koşullarında deneyler.
+- Ön işleme ve çoklu işlem performans ölçümleri.
+- Streamlit üzerinden görüntü yükleme ve analiz.
+- İsteğe bağlı DeepFace tahmini ve MediaPipe yüz geometrisi ölçümü.
+
+## Kullanılan yöntemler
+
+| Bileşen | Yöntem / teknoloji | Kullanım amacı |
+|---|---|---|
+| Görüntü işleme | OpenCV | Görüntü okuma, yüz tespiti, hizalama ve dönüşümler |
+| Özellik çıkarımı | HOG | Kenar ve gradyan tabanlı özellikler |
+| Özellik çıkarımı | LBP | Yerel doku özellikleri |
+| Makine öğrenmesi | SVM | Cinsiyet sınıflandırması ve yaş regresyonu |
+| Makine öğrenmesi | Random Forest | Karşılaştırmalı sınıflandırma ve regresyon |
+| Boyut indirgeme | PCA | Özellik uzayının boyutunu azaltma |
+| Demo arayüzü | Streamlit | Görüntü yükleme ve sonuçları gösterme |
+| Opsiyonel analiz | DeepFace | Alternatif yaş-cinsiyet tahmini |
+| Opsiyonel geometri | MediaPipe | Yüz landmark/geometri ölçümleri |
+
+Cinsiyet tahmini bir sınıflandırma, yaş tahmini ise regresyon problemi olarak ele alınır. Eğitim kodunda model seçimi eğitim ve doğrulama kümeleri üzerinden yapılır; test kümesi nihai değerlendirme için ayrılır.
+
+## Depo yapısı
+
+Aşağıdaki yapı, depoda bulunan ana klasör ve dosyaları özetler. Veri arşivleri ve bazı deney çıktıları `.gitignore` nedeniyle Git deposunda bulunmayabilir.
 
 ```text
-ostimproje/
+ostimproje-birlesik/
 ├── data/
-│   ├── assets/                 # Şablon ve istatistik dosyaları (train kaynaklı)
-│   │   ├── mean_face.png
-│   │   ├── eye_left.png
-│   │   ├── eye_right.png
-│   │   ├── mask_eyes.png
-│   │   ├── mask_nose.png
-│   │   ├── mask_mouth.png
-│   │   ├── train_stats.json
-│   │   └── lighting_thresholds.json
-│   ├── cache/                  # Drive'dan gelir (.gitignore) — 1,32 GB
-│   ├── processed/master192/    # Drive'dan gelir (.gitignore)
-│   ├── splits/                 # train/val/test, benchmark ve robust CSV'leri
-│   └── test_robust/            # Drive'dan gelir (.gitignore)
+│   ├── assets/
+│   ├── cache/                  # Harici veri paketinden sağlanır
+│   ├── processed/
+│   │   ├── master192/          # Harici veri paketinden sağlanır
+│   │   └── test_robust/        # Harici veri paketinden sağlanır
+│   └── splits/
+├── models/
+│   └── classical/              # Eğitilmiş model dosyaları ve seçim bilgisi
 ├── outputs/
 │   ├── benchmarks/
-│   │   └── preprocess_full.json
-│   ├── iyilestirme_karsilastirma.csv
-│   ├── gurultu_azaltma.csv
-│   ├── lighting_strata.csv
-│   └── scaling_ozet.csv
+│   ├── figures/
+│   ├── predictions/
+│   └── results/
 ├── src/
+│   ├── classical/
+│   │   ├── common.py
+│   │   ├── evaluate.py
+│   │   ├── predict.py
+│   │   └── train.py
 │   ├── align.py
 │   ├── assets.py
 │   ├── bench_scaling.py
+│   ├── config.py
 │   ├── data_loader.py
 │   ├── enhance.py
 │   ├── experiments.py
+│   ├── integration.py
+│   ├── landmarks.py
 │   ├── lighting_strata.py
 │   ├── preprocess.py
 │   └── split_data.py
-└── README.md
-
+├── tests/
+├── app.py
+├── PILOT_KARAR.md
+├── PROTOKOL.md
+├── README.md
+├── requirements-app.txt
+└── requirements.txt
 ```
 
----
+## Gereksinimler
 
-## 3. Veri Kümesi, Ön İşleme ve Ayrım Özeti
+- Python: Projenin tüm bağımlılıkları için uyumlu bir Python ortamı gerekir. Özellikle MediaPipe bileşeni için aşağıdaki opsiyonel kurulum notuna bakın.
+- pip
+- UTKFace veri dosyaları ve proje için hazırlanmış veri paketi
+- Streamlit arayüzü için `requirements-app.txt` içindeki bağımlılıklar
 
-### Audit ve Ön İşleme (`preprocess.py`, `align.py`)
+`requirements.txt` temel veri işleme ve makine öğrenmesi paketlerini içerir. `requirements-app.txt` Streamlit arayüzünü ekler. Depodaki mevcut bağımlılık dosyaları tüm paketler için kesin sürüm sabitlemesi içermediğinden, farklı ortamlarda aynı kurulumun birebir tekrarlanacağı garanti edilmez.
 
-* **Kaynak:** UTKFace In-the-Wild (`part1`: 10.137 · `part2`: 10.719 · `part3`: 3.253)
-* **Toplam ham dosya:** 24.106 (**23.770 geçerli**, 336 hatalı / `bad_files.csv`)
-* **Master çıktı:** `192×192` kayıpsız PNG, hedef göz konumları `(67, 73)` ve `(125, 73)`.
-* **İşlem dağılımı (23.770 geçerli görüntü):**
+## Kurulum
 
-| Durum | Adet | Oran |
-| --- | --- | --- |
+Komutları depo kök dizininde çalıştırın.
+
+### 1. Sanal ortam oluşturma
+
+**Windows (PowerShell):**
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+```
+
+**Linux / macOS:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+```
+
+### 2. Temel paketleri yükleme
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 3. Arayüz paketlerini yükleme
+
+```bash
+python -m pip install -r requirements-app.txt
+```
+
+### 4. Opsiyonel bileşenler
+
+DeepFace backend'ini kullanmak için:
+
+```bash
+python -m pip install deepface
+```
+
+MediaPipe landmark/geometri işlevi için, proje notlarında belirtilen Python 3.12 ortamında:
+
+```bash
+python -m pip install mediapipe==0.10.21
+```
+
+Opsiyonel bileşenler kurulu değilse ilgili arayüz seçenekleri kullanılamaz. DeepFace modellerinin ağırlıkları ilk kullanım sırasında indirilebilir; bu işlem internet bağlantısı ve ek disk alanı gerektirebilir.
+
+## Veri kümesinin hazırlanması
+
+Büyük veri dosyaları ve önbellekler Git deposunda tutulmadığı için ayrıca edinilmelidir. Proje için sağlanan veri paketi:
+
+[Google Drive – Proje veri paketi](https://drive.google.com/drive/folders/1Fdiw1KgCYF7m_DgOmrMSoK4FyZ7bmG9P?usp=sharing)
+
+İndirilen arşivleri depo kök dizininde aşağıdaki hedeflere çıkarın:
+
+| Arşiv | Hedef klasör | Açıklama |
+|---|---|---|
+| `master192.zip` | `data/processed/master192/` | 192×192 boyutlu işlenmiş ana görüntüler |
+| `cache.zip` | `data/cache/` | Önceden oluşturulmuş NumPy önbellekleri |
+| `test_robust.zip` | `data/processed/test_robust/` | Bozulma koşulları için hazırlanmış test görüntüleri |
+
+Arşivlerin iç klasör yapısının hedef dizinlerle uyumlu olduğundan emin olun. Arşivlerin açılmasından sonra `data/splits/` altında eğitim, doğrulama ve test CSV dosyalarının bulunduğunu kontrol edin.
+
+> Veri paketinin içeriği, dosya adları ve boyutları sürüme göre değişebilir. İndirme sonrasında klasör ve dosya adlarını depo içindeki yapılandırmayla (`src/config.py`) karşılaştırın.
+
+## Uygulamayı çalıştırma
+
+Depo kök dizininde, sanal ortam etkin durumdayken:
+
+```bash
+python -m streamlit run app.py
+```
+
+Streamlit başlatıldıktan sonra terminalde gösterilen yerel adresi tarayıcıda açın.
+
+Arayüzde:
+1. JPG, JPEG, PNG veya WEBP biçiminde bir görüntü yükleyin.
+2. Kullanılacak analiz backend'ini seçin.
+3. İsteğe bağlı olarak dayanıklılık veya landmark/geometri deneylerini etkinleştirin.
+4. **Analiz et** düğmesine basın.
+5. Gösterilen tahminleri ve uyarıları inceleyin.
+
+Klasik model tahmini için `models/classical/` altında gerekli model dosyalarının bulunması gerekir. Model dosyaları yoksa önce eğitim adımlarını tamamlayın veya proje için sağlanan uyumlu model paketini yerleştirin.
+
+**Önemli uygulama sınırlaması:** Mevcut arayüzde yüz hizalama başarısız olduğunda kare kırpma yöntemiyle görüntü hazırlanabilir. Eğitim verisinin yalnızca hizalanmış görüntülerle sınırlandırıldığı deneylerde bu giriş biçimi eğitim dağılımıyla aynı değildir. Bu nedenle hizalama yöntemi ve model girişinin uyumluluğu dikkate alınmalı; bu durum düzeltilmeden uygulama çıktıları eğitim test sonuçlarıyla eşdeğer kabul edilmemelidir.
+
+## Eğitim ve değerlendirme
+
+Klasik modellerin tam parametre aramasını çalıştırmak için depo kök dizininde:
+
+```bash
+python -m src.classical.train
+```
+
+Hızlı çalışma kontrolü için:
+
+```bash
+python -m src.classical.train --quick
+```
+
+> `--quick` seçeneği hızlı deneme/çalışma kontrolü içindir. Bu modun sonuçları nihai akademik performans sonucu olarak raporlanmamalıdır.
+
+Eğitim sonrasında test değerlendirmesini çalıştırmak için:
+
+```bash
+python -m src.classical.evaluate
+```
+
+Eğitim ve değerlendirme komutlarının başarılı tamamlanması için veri bölümleri, önbellekler ve gerekli klasörlerin mevcut olması gerekir. Komut çıktılarında hata oluşursa önce veri yollarını ve bağımlılıkları kontrol edin.
+
+### Veri yükleyici hakkında
+
+`src/data_loader.py` içindeki `load_split()` fonksiyonu iki değer döndürür:
+
+- `X`: Görüntü dizisi.
+- `df`: Etiket ve metadata sütunlarını içeren DataFrame.
+
+`only_aligned=True` kullanıldığında da dönüş sayısı ikidir; yalnızca `ok_aligned` kayıtlar döndürülür. Fonksiyonun mevcut `from config import *` importu nedeniyle, bu modül doğrudan `src.data_loader` adıyla içe aktarılmadan önce `src` klasörünün Python modül arama yolunda olması gerekir. Örnek:
+
+```python
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from data_loader import load_split
+
+X_train, meta_train = load_split("train", only_aligned=True)
+```
+
+Bu örnek, depo kökünde bulunan bir Python dosyasından çalıştırılacak şekilde yazılmıştır.
+
+## Deney sonuçları
+
+Aşağıdaki sayılar deponun önceki README içeriğinde raporlanan deney sonuçlarıdır. Bu doküman düzenlemesi sırasında modeller yeniden eğitilmemiş ve metrikler bağımsız olarak yeniden hesaplanmamıştır. Teslimden önce sonuçların `outputs/` altındaki gerçek çıktı dosyaları ve kullanılan model dosyalarıyla tekrar doğrulanması önerilir.
+
+### Veri ön işleme özeti
+
+Önceki proje raporunda aşağıdaki sayılar belirtilmiştir:
+
+| İşlem durumu | Görüntü sayısı | Oran |
+|---|---:|---:|
 | `ok_aligned` | 17.567 | %73,9 |
 | `ok_unaligned` | 4.153 | %17,5 |
 | `skipped_no_face` | 1.733 | %7,3 |
 | `skipped_multi_face` | 317 | %1,3 |
-| **Kullanılabilir toplam (`ok_*`)** | **21.720** | **%91,4** |
+| **Kullanılabilir (`ok_*`)** | **21.720** | **%91,4** |
 
-### Veri Ayrımı (`split_data.py`, `seed=42`)
+Raporlanan veri ayrımı `seed=42` ile %70 eğitim, %15 doğrulama ve %15 test şeklindedir. Kümeler arası kayıt kesişiminin sıfır olduğu belirtilmiştir.
 
-* **Oran:** 70 / 15 / 15 tabakalı ayrım (kümeler arası kesişim: `0`)
-* `train`: **15.204** · `val`: **3.258** · `test`: **3.258**
-* **Denge:** `gender` dağılımı her üç kümede de `0.525 / 0.475`; `align_method=haar_eyes` ~`0.81`, `none` ~`0.19`.
-* **Elenme gözlemi:** En yüksek elenme `0–12` yaş (~%16) ve `66+` yaş (~%12) gruplarında, en düşük `36–50` yaş (~%4,5) grubundadır; cinsiyetler arası belirgin yanlılık yoktur (~%8,2 vs ~%9,0).
-* **Alt kümeler:** `benchmark_subset.csv` (1.000 görüntü), `robust_subset.csv` (500 görüntü).
+### Klasik model sonuçları
 
----
+Önceki raporda hizalanmış test alt kümesi için aşağıdaki değerler verilmiştir:
 
-## 4. Veri Yükleme ve İstatistikler
-
-### `data/cache/` ve `train_stats.json`
-
-* **Önbellek toplam boyut:** `1,32 GB (1.423.442.688 bayt)` — 6 adet `.npy` (`train/val/test` × `gray128/rgb128`).
-* **`data/assets/train_stats.json`** (`128×128`, yalnızca `train` kümesinden hesaplanmıştır):
-* `mean`: `[0.5567, 0.4481, 0.3937]`
-* `std`: `[0.2806, 0.2564, 0.2546]`
-
-
-* **`data/assets/lighting_thresholds.json`**:
-* `brightness`: `[106.01, 133.41]`
-* `contrast`: `[50.27, 61.82]`
-
-
-
-### Örnek Kullanım (`load_split`)
-
-```python
-from src.data_loader import load_split
-
-# HOG / landmark gibi hizalama gerektiren deneyler için:
-X_train, y_train, meta_train = load_split("train", only_aligned=True)
-
-```
-
-### Şablon ve Maske Varlıkları (`data/assets/`, `src/assets.py`)
-
-Yalnızca `train` kümesindeki `ok_aligned` görüntülerden üretilmiştir:
-
-* `mean_face.png`, `eye_left.png`, `eye_right.png`
-* `mask_eyes.png`, `mask_nose.png`, `mask_mouth.png`
-
----
-
-## 5. Performans ve Çoklu İşlem (Scaling) Ölçümleri
-
-### Tam Ön İşleme Koşusu (`outputs/benchmarks/preprocess_full.json`)
-
-* **Donanım / Ortam:** Intel 6 çekirdek / 12 mantıksal işlemci, 15.8 GB RAM, Windows 11, Python 3.13.14, OpenCV 4.14.0
-* **Ayar:** `workers=4`, `n=23.770` görüntü
-* **Toplam süre:** `570,27 s` (~9 dk 30 sn) · **Hız:** `41,68 img/s` · **Tepe RAM:** `1.166,8 MB`
-* **Aşama ortalamaları (ms/görüntü):** `t_read`: `7,21` · `t_face`: `71,19` · `t_eyes`: `10,87` · `t_warp`: `2,44` · `t_write`: `4,91`
-
-### Ölçekleme Testi (`outputs/scaling_ozet.csv`)
-
-1.000 görüntülük `benchmark_subset.csv` üzerinde yapılan test:
-
-| Worker | Süre (s) | Hız (img/s) | Tepe RAM (MB) | Hızlanma (`speedup`) | Verimlilik (`efficiency`) |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 64,53 | 15,50 | 383,0 | 1,00× | %100,0 |
-| 2 | 40,49 | 24,70 | 610,1 | 1,59× | %79,7 |
-| 4 | 22,02 | 45,42 | 1.087,9 | 2,93× | %73,3 |
-| 6 | 16,43 | 60,85 | 1.516,6 | 3,93× | %65,4 |
-| 12 | 12,24 | 81,72 | 2.846,6 | 5,27× | %43,9 |
-
-* **Gözlem:** Fiziksel çekirdek sayısına (`6`) kadar ölçekleme verimlidir (`3,93×`, `%65,4`). `12` işçide hız `81,72 img/s`'ye çıksa da verimlilik `%43,9`'a düşer ve RAM kullanımı `2.846,6 MB`'a yükselir. Tam koşuda hız/bellek dengesi için `workers=4` kullanılmıştır.
-
----
-
-## 6. Doğal Işık ve Kontrast Katmanları (`outputs/lighting_strata.csv`)
-
-21.720 kullanılabilir (`ok_*`) görüntünün tamamı (`train`: 15.204, `val`: 3.258, `test`: 3.258) `lighting_thresholds.json` eşiklerine göre üçer dengeli katmana ayrılmıştır:
-
-| Katman | Düşük (`dusuk`) | Orta (`orta`) | Yüksek (`yuksek`) |
-| --- | --- | --- | --- |
-| **Parlaklık (`brightness_group`)** | 7.301 | 7.154 | 7.265 |
-| **Kontrast (`contrast_group`)** | 7.199 | 7.272 | 7.249 |
-
-* **Sütunlar:** `img_id`, `split`, `brightness`, `contrast`, `brightness_group`, `contrast_group`.
-
----
-
-## 7. Klasik Görüntü İşleme Deneyleri (`robust_subset.csv`, `n=500`)
-
-### Deney 6a — Aydınlatma ve Kontrast İyileştirme
-
-| Varyant | `face_found` | `aligned` | `entropy` | `contrast` | `ms` |
-| --- | --- | --- | --- | --- | --- |
-| `ham` | 1,000 | 0,804 | 7,14 | 59,94 | 69,43 |
-| `gamma_0.6` | 0,996 | **0,822** | 7,01 | 52,94 | 61,91 |
-| `HE` | 0,966 | 0,646 | 7,31 | 73,83 | 77,97 |
-| `CLAHE_c1_g8` | 0,988 | 0,774 | 7,32 | 61,83 | 69,72 |
-| `CLAHE_c4_g16` | 0,936 | 0,612 | 7,47 | 61,34 | 93,11 |
-
-* *Çıkarım:* Master görüntüye dokunmamak doğru karardır; `CLAHE` için `clip/grid` arttıkça Haar hizalama oranı belirgin düşer.
-
-### Deney 6b — Gürültü Azaltma
-
-| Koşul + Filtre | `face_found` | `aligned` |
-| --- | --- | --- |
-| `gurultulu+yok` | 0,980 | 0,204 |
-| `gurultulu+gaussian` | **0,990** | **0,710** |
-| `gurultulu+median` | 0,988 | 0,700 |
-| `gurultulu+bilateral` | 0,988 | 0,522 |
-| `dusuk_jpeg+yok` | 0,990 | 0,710 |
-| `dusuk_jpeg+gaussian` | **0,992** | **0,786** |
-| `dusuk_jpeg+bilateral` | 0,992 | 0,746 |
-| `dusuk_jpeg+median` | 0,994 | 0,730 |
-
-### Protokol B — Bozulma Koşullarında CLAHE (Yok → Var)
-
-| Koşul | `aligned` (CLAHE Yok → Var) | Değişim |
-| --- | --- | --- |
-| `orijinal` | %80,4 → %73,2 | -7,2 puan |
-| `gurultulu` | %20,4 → %5,8 | -14,6 puan |
-| `dusuk_jpeg` | %71,0 → %62,2 | -8,8 puan |
-| `yan_golge` | %75,6 → %69,4 | -6,2 puan |
-| `bulanik` | %81,0 → %75,8 | -5,2 puan |
-| `asiri_parlak` | %74,4 → %71,0 | -3,4 puan |
-| `karanlik` | %70,8 → %71,6 | +0,8 puan |
-
----
-
-## 8. Önemli Notlar ve Sınırlamalar
-
-* **CLAHE politikası:** Master görüntülere CLAHE uygulanmamıştır; ablasyon deneyleri için isteğe bağlı olarak loader aşamasında uygulanır.
-* **Kaynak JPEG artıkları:** Master görüntüler kayıpsız PNG olarak kaydedilse de kaynak UTKFace dosyaları JPEG olduğu için kaynak sıkıştırma artıkları master'da korunur.
-* **`ok_unaligned` kullanımı:** Hizalanmamış görüntüler HOG ve landmark tabanlı deneylerde `only_aligned=True` ile hariç tutulmalıdır.
-* **`race` sütunu:** Yalnızca metadata amaçlıdır; model girdisi veya hedefi olarak kullanılmaz.
-
-```
-
-```
-## 9.Klasik Makine Öğrenmesi Deneyleri
-
-### 9.1. Yöntem
-
-Bu çalışmada yüz görüntülerinden cinsiyet sınıflandırması ve yaş tahmini yapmak amacıyla klasik makine öğrenmesi yöntemleri kullanılmıştır.
-
-Kullanılan özellik çıkarım yöntemleri:
-
-- **HOG (Histogram of Oriented Gradients):** Görüntüdeki kenar ve gradyan bilgilerini çıkarır.
-- **LBP (Local Binary Patterns):** Yerel doku özelliklerini temsil eder.
-- **HOG + LBP:** İki özellik yönteminin birlikte kullanılması.
-
-Kullanılan modeller:
-
-- Support Vector Machine (SVM)
-- Random Forest (RF)
-
-Cinsiyet tahmini bir sınıflandırma problemi, yaş tahmini ise regresyon problemi olarak ele alınmıştır.
-
-Özellik ölçekleme ve PCA işlemleri yalnızca eğitim verisi üzerinde öğrenilmiştir. Model seçimi doğrulama (validation) kümesiyle yapılmış, nihai performans test kümesinde ölçülmüştür.
-
-Deneylerde hizalanmış yüz görüntüleri kullanılmıştır. CLAHE ön işleminin etkisi ayrıca karşılaştırılmıştır.
-
-### 9.2. Test Sonuçları
-
-Hizalanmış test kümesinde toplam 2619 görüntü değerlendirilmiştir.
-
-| Model | Cinsiyet Accuracy | Cinsiyet F1 | Yaş MAE (yıl) | ±5 Yıl Doğruluğu |
+| Model | Cinsiyet doğruluğu | Cinsiyet F1 | Yaş MAE (yıl) | ±5 yıl içinde tahmin |
 |---|---:|---:|---:|---:|
-| SVM | 91.03% | 0.9072 | 7.09 | 47.77% |
-| Random Forest | 85.34% | 0.8483 | 9.73 | 36.27% |
+| SVM | %91,03 | 0,9072 | 7,09 | %47,77 |
+| Random Forest | %85,34 | 0,8483 | 9,73 | %36,27 |
 
-Sonuçlara göre SVM modeli hem cinsiyet sınıflandırmasında hem de yaş tahmininde Random Forest modelinden daha iyi performans göstermiştir.
+Raporlanan yaş grubu MAE değerleri:
 
-### 9.3. Yaş Gruplarına Göre Performans
-
-SVM modelinin yaş tahminindeki ortalama mutlak hatası (MAE) yaş gruplarına göre aşağıdaki gibidir.
-
-| Yaş Grubu | Örnek Sayısı | MAE (yıl) |
+| Yaş grubu | Örnek sayısı | MAE (yıl) |
 |---|---:|---:|
-| 0–12 | 321 | 6.72 |
-| 13–19 | 136 | 7.85 |
-| 20–35 | 1270 | 5.07 |
-| 36–50 | 473 | 6.82 |
-| 51–65 | 283 | 10.59 |
-| 66+ | 136 | 19.85 |
+| 0–12 | 321 | 6,72 |
+| 13–19 | 136 | 7,85 |
+| 20–35 | 1.270 | 5,07 |
+| 36–50 | 473 | 6,82 |
+| 51–65 | 283 | 10,59 |
+| 66+ | 136 | 19,85 |
 
-En düşük yaş tahmin hatası 20–35 yaş grubunda elde edilmiştir. 66 yaş ve üzerindeki grupta hata belirgin şekilde artmıştır.
+Bu değerler, özellikle ileri yaş grubunda hata miktarının arttığına işaret etmektedir. Sonuçlar değerlendirilirken her yaş grubundaki örnek sayısı ve veri dağılımı da dikkate alınmalıdır.
 
-### 9.4. Hizalanmamış Görüntülerde Performans
+### Dayanıklılık ve görüntü işleme deneyleri
 
-Hizalanmamış test görüntüleri ayrıca değerlendirilmiştir. Bu alt kümede 639 görüntü bulunmaktadır.
-
-| Model | Accuracy | F1 | Yaş MAE (yıl) |
-|---|---:|---:|---:|
-| SVM | 72.77% | 0.6641 | 16.86 |
-| Random Forest | 69.64% | 0.6326 | 18.61 |
-
-Hizalanmamış görüntülerde performans düşmüştür. Bu sonuç, yüz hizalamanın klasik makine öğrenmesi yöntemleri açısından önemli olduğunu göstermektedir.
-
-Not: Hizalanmış ve hizalanmamış sonuçlar farklı örnek sayılarından elde edilmiştir. Bu nedenle doğrudan eşit koşullarda yapılmış bir karşılaştırma olarak yorumlanmamalıdır.
-
-### 9.5. Robustness (Dayanıklılık) Deneyleri
-
-Modellerin farklı görüntü koşullarındaki performansını değerlendirmek amacıyla robustness testleri gerçekleştirilmiştir.
-
-İncelenen koşullar:
+Projede aşağıdaki görüntü koşullarının etkisi incelenmiştir:
 
 - Orijinal görüntü
-- Karanlık görüntü
-- Aşırı parlak görüntü
+- Karanlık ve aşırı parlak görüntü
 - Düşük kontrast
-- Bulanık görüntü
-- Gürültülü görüntü
+- Bulanıklık
+- Gürültü
 - Düşük JPEG kalitesi
 - Yan gölge
+- Döndürme/açı değişimi
 
-Bu deneylerin sonuçları `outputs/results/classical_robust_metrics.csv` dosyasında saklanmıştır. Koşullara göre tahmin sonuçları `outputs/predictions/` klasöründe bulunmaktadır.
+Bu deneylerde kullanılan ölçüt, deney türüne göre yüz tespit/hizalama oranı, tahmin tutarlılığı veya etiketli veri mevcutsa model performans metriği olabilir. Etiketli gerçek hedefler kullanılmadan yalnızca tahminlerin değişimi inceleniyorsa sonuçlar **doğruluk ölçümü** olarak yorumlanmamalıdır.
 
-### 9.6. Template Matching Deneyleri
+### Ön işleme performansı
 
-`data/assets/` klasöründeki şablonlar kullanılarak template matching yöntemi uygulanmıştır.
+Önceki README'de yer alan benchmark raporunda 23.770 görüntülük tam ön işleme koşusu için yaklaşık 570,27 saniye süre, 41,68 görüntü/saniye hız ve 1.166,8 MB tepe bellek kullanımı bildirilmiştir. Bu değerler belirli bir donanım ve yazılım ortamına aittir; farklı sistemlerde değişebilir.
 
-Göz bölgeleri üzerinde eşleştirme yapılmış ve sonuçlar test görüntüleri ile robustness koşulları için değerlendirilmiştir.
+## Sınırlamalar
 
-Deney sonuçları:
+- UTKFace verisi gerçek dünya görüntülerinden oluştuğu için yaş, ışık, poz, görüntü kalitesi ve demografik gruplar bakımından dağılım farklılıkları içerir.
+- Yaş tahmini kesin yaş bilgisi değil, görüntüden üretilen yaklaşık bir model tahminidir.
+- Cinsiyet sınıflandırması veri kümesindeki etiketlerin sınırlamalarını taşır; model çıktısı kişinin toplumsal cinsiyet kimliğini belirlemez.
+- Yüz tespiti veya göz hizalama başarısız olabilir. Hizasız görüntülerde performansın düşmesi beklenebilir.
+- Eğitimde kullanılan ön işleme ile uygulamadaki ön işleme aynı değilse test metrikleri uygulama performansını temsil etmeyebilir.
+- Küçük alt gruplardaki metrikler yüksek belirsizlik taşıyabilir.
+- Robustness tutarlılık deneyi, etiketli test verisiyle ölçülen doğrulukla aynı şey değildir.
+- DeepFace ve MediaPipe opsiyonel bileşenlerdir; sürüm ve model ağırlığı farklılıkları sonuçları etkileyebilir.
 
-- `outputs/results/classical_template.csv`
-- `outputs/results/classical_template_detay.csv`
+## Tekrarlanabilirlik ve raporlama
 
-dosyalarında saklanmıştır.
+Akademik değerlendirme için aşağıdaki bilgilerin deney çıktılarıyla birlikte saklanması önerilir:
 
-### 9.7. Üretilen Dosyalar
+- Python ve paket sürümleri.
+- İşletim sistemi ve donanım bilgileri.
+- Veri kümesi sürümü ve kullanılan dosya listesi.
+- Eğitim/ doğrulama/test ayrımının rastgelelik tohumu.
+- Eğitim komutu ve `--quick` seçeneğinin kullanılıp kullanılmadığı.
+- Model seçimi, özellik kümesi ve hiperparametreler.
+- Test metriklerinin üretildiği model dosyaları.
+- Deneylerin ham CSV/JSON çıktıları.
 
-Klasik makine öğrenmesi deneyleri sonucunda aşağıdaki çıktılar oluşturulmuştur:
+Nihai raporda yalnızca tam eğitim ve ayrılmış test kümesiyle elde edilen, yeniden üretilebilir sonuçlar kullanılmalıdır. Hızlı deneme sonuçları nihai performans tablosuna dahil edilmemelidir.
 
-- `models/classical/`: Eğitilmiş modeller ve model seçimi bilgisi.
-- `outputs/results/`: Test, robustness ve template matching metrikleri.
-- `outputs/predictions/`: Görüntü bazında tahmin sonuçları.
-- `outputs/figures/`: Confusion matrix görselleri.
-- `outputs/benchmarks/`: Eğitim ve çıkarım süreleri ile bellek ölçümleri.
+## Katkı ve kaynaklar
 
-### 9.8. Sonuç
+Bu depo, farklı aşamalarda geliştirilmiş veri hazırlama, klasik makine öğrenmesi ve demo bileşenlerini bir araya getiren birleşik bir çalışmadır. Kaynak kod ve deneylerde katkısı bulunan kişi ve depoların atıfları, ilgili kaynak dosyalar ve proje kayıtlarıyla birlikte korunmalıdır.
 
-Deneyler sonucunda SVM, cinsiyet sınıflandırması ve yaş tahmini görevlerinde Random Forest modelinden daha başarılı olmuştur. Yüz hizalamanın performans üzerinde önemli etkisi olduğu görülmüştür. Ayrıca yaş tahminindeki hata, yaş gruplarına göre değişiklik göstermiş ve ileri yaş grubunda artmıştır.
+- Birleşik proje deposu: https://github.com/UmutcanFindik/ostimproje-birlesik
+- UTKFace veri kümesi hakkında bilgi: https://susanqq.github.io/UTKFace/
+- Streamlit dokümantasyonu: https://docs.streamlit.io/
+- OpenCV dokümantasyonu: https://docs.opencv.org/
+- scikit-learn dokümantasyonu: https://scikit-learn.org/stable/
 
-Bu çalışmada ırk bilgisi model özelliği, hedef değişken veya model seçim ölçütü olarak kullanılmamıştır.
+## Lisans ve veri kullanımı
 
-## 10. Birleştirilmiş depo ve Streamlit arayüzü
-
-Bu depo, `ardaatila/ostimproje` veri hattı ve deney çıktıları ile `sevvlerdgn/ostimproje` klasik model kodu ve modellerini bir araya getirir. Kaynak depolardaki katkı ve atıflar korunmuştur. Streamlit arayüzü ve model adaptörleri bu birleştirilmiş sürüme eklenmiştir.
-
-Sanal ortam etkinleştirildikten sonra arayüzü başlat:
-
-```powershell
-python -m pip install -r requirements.txt
-python -m pip install -r requirements-app.txt
-python -m streamlit run app.py
-```
-
-`models/classical/` içindeki hazır klasik modeller HOG/LBP ile yaş ve cinsiyet tahmini sağlar. İsteğe bağlı DeepFace ve MediaPipe bağımlılıklarının kurulumu `requirements-app.txt` ve `src/landmarks.py` içinde açıklanmıştır. DeepFace ağırlıkları ilk çalıştırmada kullanıcı önbelleğine indirilir.
+Bu depoda açık bir lisans dosyası bulunmuyorsa, kodun lisans koşulları ayrıca belirtilmeden yeniden dağıtım izni varmış gibi kabul edilmemelidir. UTKFace veri kümesinin kullanım koşulları da veri kaynağından kontrol edilmelidir. Üçüncü taraf kütüphaneler kendi lisanslarına tabidir.
