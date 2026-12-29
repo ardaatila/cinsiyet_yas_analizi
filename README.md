@@ -63,7 +63,7 @@ Cinsiyet tahmini bir sınıflandırma, yaş tahmini ise regresyon problemi olara
 Aşağıdaki yapı, depoda bulunan ana klasör ve dosyaları özetler. Veri arşivleri ve bazı deney çıktıları `.gitignore` nedeniyle Git deposunda bulunmayabilir.
 
 ```text
-ostimproje-birlesik/
+cinsiyet_yas_analizi/
 ├── data/
 │   ├── assets/
 │   ├── cache/                  # Harici veri paketinden sağlanır
@@ -339,7 +339,7 @@ Nihai raporda yalnızca tam eğitim ve ayrılmış test kümesiyle elde edilen, 
 
 Bu depo, farklı aşamalarda geliştirilmiş veri hazırlama, klasik makine öğrenmesi ve demo bileşenlerini bir araya getiren birleşik bir çalışmadır. Kaynak kod ve deneylerde katkısı bulunan kişi ve depoların atıfları, ilgili kaynak dosyalar ve proje kayıtlarıyla birlikte korunmalıdır.
 
-- Birleşik proje deposu: https://github.com/UmutcanFindik/ostimproje-birlesik
+- Birleşik proje deposu: https://github.com/ardaatila/cinsiyet_yas_analizi
 - UTKFace veri kümesi hakkında bilgi: https://susanqq.github.io/UTKFace/
 - Streamlit dokümantasyonu: https://docs.streamlit.io/
 - OpenCV dokümantasyonu: https://docs.opencv.org/

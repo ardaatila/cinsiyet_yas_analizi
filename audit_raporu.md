@@ -1,7 +1,7 @@
 # TEKNİK DENETİM (AUDIT) RAPORU
 ## UTKFace Yüz Analizi – Birleştirilmiş Proje
 
-**Proje deposu:** https://github.com/UmutcanFindik/ostimproje-birlesik  
+**Proje deposu:** https://github.com/ardaatila/cinsiyet_yas_analizi 
 **Denetim tarihi:** 29.12.2026  
 **Denetim türü:** Kaynak kod ve dokümantasyon üzerinden statik teknik inceleme  
 **İncelenen dal:** `main`  
@@ -363,13 +363,13 @@ Bu rapor, belirtilen kaynak dosyaların statik incelemesine dayalıdır. Çalı�
 
 ## 9. Kaynak Dosyalar
 
-- Proje deposu: https://github.com/UmutcanFindik/ostimproje-birlesik
-- Uygulama: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/app.py
-- Veri yükleyici: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/data_loader.py
-- Entegrasyon: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/integration.py
-- Ön işleme: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/preprocess.py
-- Hizalama: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/align.py
-- Model eğitimi: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/classical/train.py
-- Model değerlendirme: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/src/classical/evaluate.py
-- Deney protokolü: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/PROTOKOL.md
-- Pilot kararları: https://github.com/UmutcanFindik/ostimproje-birlesik/blob/main/PILOT_KARAR.md
+- Proje deposu: https://github.com/ardaatila/cinsiyet_yas_analizi
+- Uygulama: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/app.py
+- Veri yükleyici: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/data_loader.py
+- Entegrasyon: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/integration.py
+- Ön işleme: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/preprocess.py
+- Hizalama: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/align.py
+- Model eğitimi: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/classical/train.py
+- Model değerlendirme: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/src/classical/evaluate.py
+- Deney protokolü: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/PROTOKOL.md
+- Pilot kararları: https://github.com/ardaatila/cinsiyet_yas_analizi/blob/main/PILOT_KARAR.md

@@ -1,4 +1,4 @@
-"""Streamlit demo for the ostimproje face-analysis repository.
+"""Streamlit demo for the cinsiyet_yas_analizi face-analysis repository.
 
 Run from the repository root after copying this folder's files into it:
     streamlit run app.py
@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 from src.integration import FacePipeline, quality_summary, robustness_variants
 
-st.set_page_config(page_title="Yüz Analizi | Ostimproje", page_icon="🔎", layout="wide")
+st.set_page_config(page_title="Yüz Analizi | cinsiyet_yas_analizi", page_icon="🔎", layout="wide")
 st.title("Yüz Görüntülerinde Yaş ve Cinsiyet Analizi")
 st.caption("Proje ve eğitim amaçlı demo. Çıktılar kimlik tespiti veya gerçek hayat kararları için kullanılamaz.")
 st.warning("Yüz görüntüsü kişisel veridir. Yalnızca işleme izniniz olan görselleri seçin. Bu demo görseli diske kaydetmez.")

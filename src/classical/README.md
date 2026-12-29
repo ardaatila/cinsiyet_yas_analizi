@@ -1,6 +1,6 @@
 # Üye 2: Klasik ML (HOG/LBP + SVM / Random Forest)
 
-Proje kökünden (`ostimproje/`) çalıştırılır. Önce Drive zip'leri açılmış olmalı.
+Proje kökünden (`cinsiyet_yas_analizi/`) çalıştırılır. Önce Drive zip'leri açılmış olmalı.
 
     pip install -r src/classical/requirements.txt
     python -m src.classical.check_data          # veri ve tutarlılık kontrolü
